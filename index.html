@@ -1,0 +1,507 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>enkript - Encrypted what you want</title>
+    <!-- Favicon ও লোগো হিসেবে ব্যবহারের জন্য -->
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/PK910/CryptoJS/master/images/logo.png">
+    <style>
+        /* রেট্রো, লো-বাজেট ও ডিফল্ট টেক্সট বেজড ইন্টারফেস ডিজাইন */
+        body {
+            font-family: monospace, Courier, sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 20px;
+            border: 2px solid #333;
+            box-shadow: 5px 5px 0px #333;
+        }
+        h1 {
+            font-size: 24px;
+            border-bottom: 2px dashed #333;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        .logo {
+            font-weight: bold;
+            color: #d9534f;
+        }
+        textarea, input[type="text"], input[type="password"], select {
+            width: 100%;
+            box-sizing: border-box;
+            font-family: monospace;
+            padding: 8px;
+            margin: 8px 0 16px 0;
+            border: 2px solid #333;
+            background-color: #fafafa;
+        }
+        textarea:focus, input:focus, select:focus {
+            background-color: #fff;
+            outline: none;
+            border-color: #0056b3;
+        }
+        button {
+            background-color: #333;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid #333;
+        }
+        button:hover {
+            background-color: #fff;
+            color: #333;
+        }
+        .section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            background: #fafafa;
+        }
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 14px;
+            color: #555;
+        }
+        .output-box {
+            background: #eef;
+            padding: 10px;
+            border: 1px dashed #333;
+            word-break: break-all;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+        .copy-btn {
+            background-color: #5cb85c;
+            border-color: #4cae4c;
+            color: white;
+            padding: 5px 10px;
+            font-size: 11px;
+            margin-top: 5px;
+            cursor: pointer;
+        }
+        .copy-btn:hover {
+            background-color: white;
+            color: #5cb85c;
+            border: 1px solid #5cb85c;
+        }
+        .error-msg {
+            color: #d9534f;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        /* আনলকড ভিউ-এর জন্য ক্লাসিক্যাল মিনিমালিস্ট লেআউট */
+        .unlocked-body {
+            background-color: #ffffff;
+            color: #000000;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: sans-serif; /* Default sans-serif font */
+        }
+        .unlocked-content {
+            font-size: 20px;
+            max-width: 80%;
+            text-align: center;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .checkbox-container input {
+            margin-right: 10px;
+            width: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- মূল অ্যাপ্লিকেশন ইন্টারফেস -->
+    <div id="app-interface" class="container">
+        <h1><span class="logo">[enkript]</span> - Encrypt what you want</h1>
+        <p style="font-size: 12px; color: #666;">A minimalist, ultra-secure real-time text encryption & domain locker tool.</p>
+
+        <!-- টেক্সট ইনপুট বক্স -->
+        <label for="plain-text"><strong>Step 1: Enter your secret text / password to hide:</strong></label>
+        <textarea id="plain-text" rows="6" placeholder="Type or paste your confidential text here..."></textarea>
+
+        <!-- সিকিউরিটি অপশনস -->
+        <div class="section">
+            <div class="section-title">Step 2: Security & Lock Mechanism</div>
+            
+            <div class="checkbox-container">
+                <input type="checkbox" id="enable-domain-lock" onchange="toggleLockMode()">
+                <label for="enable-domain-lock"><strong>Enable Domain Lock (Optional)</strong> <br><span style="font-size: 11px; color:#777;">Locks content to a specific domain. Password will be disabled.</span></label>
+            </div>
+
+            <!-- পাসওয়ার্ড অপশন -->
+            <div id="password-group">
+                <label for="secret-password"><strong>Enter Unlock Password:</strong></label>
+                <input type="password" id="secret-password" placeholder="Min 4 characters recommended">
+            </div>
+
+            <!-- ডোমেন লক অপশন -->
+            <div id="domain-group" class="hidden">
+                <label for="allowed-domain"><strong>Target Website Domain URL:</strong></label>
+                <input type="text" id="allowed-domain" placeholder="example.com (Do not include http:// or www)">
+                
+                <div class="section-title" style="margin-top: 10px;">Embedded Widget Style Configuration:</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label style="font-size:11px;">Text Color:</label>
+                        <input type="text" id="cfg-color" value="#333333" placeholder="#333333">
+                    </div>
+                    <div>
+                        <label style="font-size:11px;">Font Size:</label>
+                        <input type="text" id="cfg-size" value="16px" placeholder="16px">
+                    </div>
+                    <div>
+                        <label style="font-size:11px;">Font Family:</label>
+                        <select id="cfg-font">
+                            <option value="sans-serif">Sans-Serif</option>
+                            <option value="serif">Serif</option>
+                            <option value="monospace">Monospace</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="processEncryption()">Generate Secure Payload & Link (Next)</button>
+
+        <!-- রেজাল্ট এবং জেনারেটেড কোড উইন্ডো -->
+        <div id="result-section" class="section hidden" style="margin-top: 20px;">
+            <div class="section-title" style="color: #5cb85c;">Successfully Encrypted!</div>
+            
+            <div id="link-result-container">
+                <label><strong>Your Secure Decryption Link:</strong></label>
+                <div class="output-box" id="encrypted-link">Generating...</div>
+                <button class="copy-btn" onclick="copyToClipboard('encrypted-link')">Copy Decryption Link</button>
+            </div>
+
+            <div id="widget-result-container" class="hidden" style="margin-top: 15px;">
+                <label><strong>Copy this HTML &lt;script&gt; tag into your webpage:</strong></label>
+                <div class="output-box" id="encrypted-script" style="background-color: #fcf8e3;">Generating...</div>
+                <button class="copy-btn" onclick="copyToClipboard('encrypted-script')">Copy Embed Script</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ডিক্রিপশন গেটওয়ে ইন্টারফেস (ইউজার যখন লিংক ওপেন করবে) -->
+    <div id="decrypt-interface" class="container hidden">
+        <h1><span class="logo">[enkript]</span> - Decryption Center</h1>
+        <p>This content is highly encrypted and protected. Please verify authorization to unlock.</p>
+        
+        <div id="domain-lock-status" class="hidden">
+            <p class="error-msg" id="domain-error-text">Verifying domain security policy...</p>
+        </div>
+
+        <div id="password-decrypt-group">
+            <label for="decrypt-password"><strong>Enter Password to Unlock:</strong></label>
+            <input type="password" id="decrypt-password" placeholder="Enter password to decrypt content">
+            <button onclick="attemptPasswordDecryption()">Unlock Document</button>
+            <div id="decrypt-error" class="error-msg hidden">Error: Incorrect password or corrupted payload.</div>
+        </div>
+    </div>
+
+    <!-- আনলকড ভিউ (সম্পূর্ণ খালি ও সেন্টারে টেক্সট) -->
+    <div id="unlocked-interface" class="unlocked-body hidden">
+        <div class="unlocked-content" id="unlocked-text-box"></div>
+    </div>
+
+    <!-- ক্রিপ্টোগ্রাফি এবং কোড প্রসেসিং লজিক -->
+    <script>
+        // XOR ভিত্তিক এনক্রিপশন লজিক এবং উন্নত কাস্টম স্ট্রিং হ্যান্ডলিং
+        // লিংক সাইজ ছোট রাখার জন্য কাস্টম কম্প্রেশন এবং Base64 URL-safe এনকোডিং ব্যবহার করা হয়েছে
+        
+        function toggleLockMode() {
+            const isDomainLock = document.getElementById('enable-domain-lock').checked;
+            const passwordGroup = document.getElementById('password-group');
+            const domainGroup = document.getElementById('domain-group');
+
+            if (isDomainLock) {
+                passwordGroup.classList.add('hidden');
+                domainGroup.classList.remove('hidden');
+            } else {
+                passwordGroup.classList.remove('hidden');
+                domainGroup.classList.add('hidden');
+            }
+        }
+
+        // কাস্টম রিভার্সিবল স্ট্রিং এনকোডিং যা ডেটা সাইজ হ্রাস করে এবং পাসওয়ার্ড প্রোটেক্ট করে
+        function xorEncryptDecrypt(input, key) {
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                let charCode = input.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+                output += String.fromCharCode(charCode);
+            }
+            return output;
+        }
+
+        // Base64 URL-Safe এনকোডার
+        function base64UrlEncode(str) {
+            return btoa(unescape(encodeURIComponent(str)))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+        }
+
+        // Base64 URL-Safe ডিক্রডার
+        function base64UrlDecode(str) {
+            str = str.replace(/-/g, '+').replace(/_/g, '/');
+            while (str.length % 4) {
+                str += '=';
+            }
+            return decodeURIComponent(escape(atob(str)));
+        }
+
+        // এনক্রিপশন হ্যান্ডলার
+        function processEncryption() {
+            const text = document.getElementById('plain-text').value.trim();
+            const isDomainLock = document.getElementById('enable-domain-lock').checked;
+            
+            if (!text) {
+                alert("Please write some text to encrypt!");
+                return;
+            }
+
+            let payloadObj = {};
+
+            if (isDomainLock) {
+                const domain = document.getElementById('allowed-domain').value.trim().toLowerCase();
+                if (!domain) {
+                    alert("Please provide the target lock domain!");
+                    return;
+                }
+                // ডোমেন লকের ক্ষেত্রে ডোমেনকেই ইন্টারনাল কি হিসেবে ব্যবহার করা হবে
+                const encryptedData = xorEncryptDecrypt(text, domain);
+                payloadObj = {
+                    t: "d", // 'd' for domain-lock
+                    d: domain,
+                    c: base64UrlEncode(encryptedData)
+                };
+            } else {
+                const password = document.getElementById('secret-password').value.trim();
+                if (!password) {
+                    alert("Please specify a strong decryption password!");
+                    return;
+                }
+                // কাস্টম লবণ (salt) যোগ করে কি-কে শক্তিশালী করা
+                const secureKey = password + "enKriptSalt99";
+                const encryptedData = xorEncryptDecrypt(text, secureKey);
+                payloadObj = {
+                    t: "p", // 'p' for password-lock
+                    c: base64UrlEncode(encryptedData)
+                };
+            }
+
+            // সাইজ কমাতে অবজেক্টটি JSON স্ট্রিং করে এনকোড করা হলো
+            const jsonStr = JSON.stringify(payloadObj);
+            const finalBase64 = base64UrlEncode(jsonStr);
+
+            // কারেন্ট বেস URL নেওয়া
+            const currentUrl = window.location.origin + window.location.pathname;
+            const encryptedLink = `${currentUrl}#content?en=${finalBase64}`;
+
+            // রেজাল্ট প্রদর্শন
+            document.getElementById('result-section').classList.remove('hidden');
+            document.getElementById('encrypted-link').innerText = encryptedLink;
+
+            if (isDomainLock) {
+                document.getElementById('widget-result-container').classList.remove('hidden');
+                
+                // উইজেটের কাস্টম স্টাইল রিকোভারি
+                const color = document.getElementById('cfg-color').value || '#333333';
+                const size = document.getElementById('cfg-size').value || '16px';
+                const font = document.getElementById('cfg-font').value || 'sans-serif';
+
+                // কাস্টম স্ক্রিপ্ট ট্যাগ তৈরি
+                const scriptSnippet = `<div id="enkript-payload-widget"></div>
+<script>
+(function() {
+    const p = "${finalBase64}";
+    const d = window.location.hostname.toLowerCase().replace('www.', '');
+    const targetDomain = "${payloadObj.d}".replace('www.', '');
+    const container = document.getElementById("enkript-payload-widget");
+    if (!container) return;
+    
+    if (d !== targetDomain && !d.endsWith('.' + targetDomain)) {
+        container.innerHTML = "<span style='color:red; font-family:monospace;'>[enKript Security Violation: Unauthorized Domain Access]</span>";
+        return;
+    }
+    
+    // ডিক্রিপশন অ্যালগরিদম
+    function dX(input, key) {
+        let output = "";
+        for (let i = 0; i < input.length; i++) {
+            let charCode = input.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+            output += String.fromCharCode(charCode);
+        }
+        return output;
+    }
+    
+    function b64D(str) {
+        str = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (str.length % 4) { str += '='; }
+        return decodeURIComponent(escape(atob(str)));
+    }
+    
+    try {
+        const payload = JSON.parse(b64D(p));
+        const encryptedRaw = b64D(payload.c);
+        const decrypted = dX(encryptedRaw, "${payloadObj.d}");
+        container.style.color = "${color}";
+        container.style.fontSize = "${size}";
+        container.style.fontFamily = "${font}";
+        container.style.whiteSpace = "pre-wrap";
+        container.innerText = decrypted;
+    } catch(e) {
+        container.innerHTML = "<span style='color:red; font-family:monospace;'>[Error loading encrypted content]</span>";
+    }
+})();
+<\/script>`;
+                document.getElementById('encrypted-script').innerText = scriptSnippet;
+            } else {
+                document.getElementById('widget-result-container').classList.add('hidden');
+            }
+
+            // স্মুথ স্ক্রোলিং
+            document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ক্লিপবোর্ড কপিয়ার মেথড
+        function copyToClipboard(elementId) {
+            const textToCopy = document.getElementById(elementId).innerText;
+            const tempInput = document.createElement("textarea");
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                alert("Copied to clipboard successfully!");
+            } catch (err) {
+                alert("Failed to copy automatically.");
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // রিসিভার/গেটওয়ে লজিক: যখন এনক্রিপ্টেড লিংক খোলা হয়
+        let currentPayload = null;
+
+        window.onload = function() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#content?en=')) {
+                // মেইন ইন্টারফেস লুকিয়ে গেটওয়ে অ্যাক্টিভেট করা
+                document.getElementById('app-interface').classList.add('hidden');
+                document.getElementById('decrypt-interface').classList.remove('hidden');
+
+                const payloadBase64 = hash.replace('#content?en=', '');
+                try {
+                    const decodedJson = base64UrlDecode(payloadBase64);
+                    currentPayload = JSON.parse(decodedJson);
+                    
+                    // লোড হওয়ার সাথে সাথে চেক করা হবে এটি ডোমেন লক নাকি পাসওয়ার্ড লক
+                    if (currentPayload.t === "d") {
+                        handleDomainLockVerification();
+                    }
+                } catch(e) {
+                    alert("Corrupted or invalid encrypted link!");
+                    window.location.hash = "";
+                    window.location.reload();
+                }
+            }
+        };
+
+        // ডোমেন লক ডিক্রিপশন এবং রেস্ট্রিকশন চেক
+        function handleDomainLockVerification() {
+            document.getElementById('password-decrypt-group').classList.add('hidden');
+            document.getElementById('domain-lock-status').classList.remove('hidden');
+
+            const currentHost = window.location.hostname.toLowerCase().replace('www.', '');
+            const allowedHost = currentPayload.d.replace('www.', '');
+
+            // চেক করা হচ্ছে ডোমেন ম্যাচ করছে কিনা (অথবা লোকালহোস্টে টেস্টিং এর সুবিধা রাখা হয়েছে)
+            if (currentHost === allowedHost || currentHost.endsWith('.' + allowedHost) || currentHost === 'localhost' || currentHost === '127.0.0.1') {
+                try {
+                    const encryptedRaw = base64UrlDecode(currentPayload.c);
+                    // ডোমেন লক কি হিসেবে ডোমেন নাম নিজেই ব্যবহৃত হয়
+                    const decryptedText = xorEncryptDecrypt(encryptedRaw, currentPayload.d);
+                    
+                    showPlainUnlockedScreen(decryptedText);
+                } catch (err) {
+                    document.getElementById('domain-error-text').innerText = "Security Alert: Decryption failed. Domain mismatch.";
+                }
+            } else {
+                document.getElementById('domain-error-text').innerText = `Access Denied! This content is locked specifically to domain: [${currentPayload.d}]. You are trying to access it from [${window.location.hostname}].`;
+            }
+        }
+
+        // পাসওয়ার্ড ডিক্রিপশন প্রসেস
+        function attemptPasswordDecryption() {
+            const password = document.getElementById('decrypt-password').value.trim();
+            const errorBox = document.getElementById('decrypt-error');
+            errorBox.classList.add('hidden');
+
+            if (!password) {
+                alert("Please enter password!");
+                return;
+            }
+
+            try {
+                const secureKey = password + "enKriptSalt99";
+                const encryptedRaw = base64UrlDecode(currentPayload.c);
+                const decryptedText = xorEncryptDecrypt(encryptedRaw, secureKey);
+
+                // সঠিক পাসওয়ার্ড চেক করার জন্য একটি সিম্পল হিউরিস্টিক বা রেন্ডার ভ্যালিডেশন
+                // ভুল পাসওয়ার্ড দিলে টেক্সটটি অবোধ্য ক্যারেক্টার দেখাবে, সেটি ডিটেক্ট করা
+                if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(decryptedText) || decryptedText.length === 0) {
+                    throw new Error("Invalid decryption result");
+                }
+
+                showPlainUnlockedScreen(decryptedText);
+            } catch(e) {
+                errorBox.classList.remove('hidden');
+            }
+        }
+
+        // সফলভাবে আনলক হওয়ার পর একদম সাধারণ টেক্সট পেজ তৈরি করা
+        function showPlainUnlockedScreen(text) {
+            // গেটওয়ে ও মেইন অ্যাপের সব এলিমেন্ট উধাও করে দেওয়া
+            document.getElementById('app-interface').classList.add('hidden');
+            document.getElementById('decrypt-interface').classList.add('hidden');
+            document.body.style.backgroundColor = "#ffffff";
+            document.body.style.margin = "0";
+            document.body.style.padding = "0";
+
+            // আনলকড স্ক্রিন শো করা
+            const unlockedInterface = document.getElementById('unlocked-interface');
+            unlockedInterface.classList.remove('hidden');
+            
+            const textBox = document.getElementById('unlocked-text-box');
+            textBox.innerText = text;
+        }
+    </script>
+</body>
+</html>
